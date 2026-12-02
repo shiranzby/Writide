@@ -32,8 +32,8 @@ const SETTINGS_KEY = 'paper-settings-v1';
 const DIRECTORY_SESSION_KEY = 'paper-directory-session-v1';
 const VIEW_STATE_KEY = 'paper-view-state-v1';
 const defaultSettings = {
-  theme: 'light', fontSize: 17, lineHeight: 1.75, contentWidth: 860,
-  autosave: true, spellcheck: false, showLineNumbers: true, showToolbar: true, autoSpace: true,
+  theme: 'light', fontFamily: 'pingfang', fontSize: 17, fontWeight: 400, lineHeight: 1.75, contentWidth: 860,
+  autosave: true, spellcheck: false, showLineNumbers: true, showDocLineNumbers: false, showToolbar: true, autoSpace: true,
   editorTheme: 'github', defaultCodeLanguage: 'plaintext', codeWrap: false, viewMode: 'typora',
   diagrams: true, inlineMath: true, highlights: true, alerts: true,
   autoUpload: true, indentSize: 2, autoIndent: true, matchBrackets: true,
@@ -648,9 +648,12 @@ document.querySelector('#app').innerHTML = `
           </section>
           <section class="settings-page" data-settings-page="editor">
             <h3>编辑器</h3><p>调整正文的阅读和写作尺寸。</p>
+            <label class="select-row"><span><b>编辑字体</b><small>界面与实时渲染画布默认使用苹方</small></span><select id="setting-font-family"><option value="pingfang">苹方 PingFang SC（默认）</option><option value="yahei">微软雅黑 Microsoft YaHei</option><option value="harmony">鸿蒙黑体 / 思源黑体</option><option value="kaiti">霞鹜文楷 / 楷体</option><option value="songti">思源宋体 / 宋体衬线</option></select></label>
+            <label class="select-row"><span><b>字重粗细</b><small>调节正文与编辑画布的笔画粗细</small></span><select id="setting-font-weight"><option value="350">纤细（350）</option><option value="400">标准（400 · 默认）</option><option value="450">适中（450）</option><option value="500">偏粗（500）</option><option value="600">加粗（600）</option></select></label>
             <label class="field-row"><span>字体大小</span><output id="font-size-value"></output><input id="setting-font-size" type="range" min="12" max="32" step="1" /></label>
             <label class="field-row"><span>行高</span><output id="line-height-value"></output><input id="setting-line-height" type="range" min="1.2" max="2.4" step="0.05" /></label>
             <label class="field-row"><span>内容宽度</span><output id="content-width-value"></output><input id="setting-content-width" type="range" min="560" max="1400" step="20" /></label>
+            <label class="setting-row"><span><b>文档外侧行号</b><small>在实时渲染视图左侧显示与图片/表格/代码块对齐的行号</small></span><input id="setting-doc-line-numbers" type="checkbox" /></label>
             <label class="select-row"><span><b>默认缩进</b><small>源码编辑器和代码块的 Tab 宽度</small></span><select id="setting-indent-size"><option value="2">2 个空格</option><option value="3">3 个空格</option><option value="4">4 个空格</option><option value="5">5 个空格</option><option value="6">6 个空格</option></select></label>
             <label class="setting-row"><span><b>对齐缩进</b><small>输入列表或引用时自动延续缩进</small></span><input id="setting-auto-indent" type="checkbox" /></label>
             <label class="setting-row"><span><b>匹配括号和引号</b><small>输入成对字符时自动补全</small></span><input id="setting-match-brackets" type="checkbox" /></label>
@@ -811,7 +814,7 @@ if (window.innerWidth <= 760) document.querySelector('.app-shell').classList.add
 const menus = {
   file: [['新建文档', 'new', 'Ctrl+N'], ['新建文件夹', 'new-folder', ''], ['打开文件…', 'open', 'Ctrl+O'], ['打开文件夹…', 'open-folder', ''], ['连接 WebDAV…', 'open-webdav', ''], ['新工作区', 'new-workspace', ''], ['导出 Markdown', 'export-md', 'Ctrl+S'], ['导出 HTML', 'export-html', ''], ['导出 PDF', 'export-pdf', ''], ['导出图片', 'export-image', ''], ['删除当前文档', 'delete', '']],
   edit: [['撤销', 'undo', 'Ctrl+Z'], ['重做', 'redo', 'Ctrl+Shift+Z'], ['查找', 'find', 'Ctrl+F']],
-  paragraph: [['一级标题', 'h1', 'Ctrl+1'], ['二级标题', 'h2', 'Ctrl+2'], ['正文', 'paragraph', 'Ctrl+0'], ['引用', 'quote', 'Ctrl+Shift+Q'], ['代码块', 'code', 'Ctrl+Shift+K'], ['数学公式块', 'math', 'Ctrl+Shift+M'], ['表格', 'table', 'Ctrl+T'], ['目录', 'toc', ''], ['YAML 元数据', 'yaml', ''], ['GitHub Alert', 'alert', '']],
+  paragraph: [['一级标题', 'h1', 'Alt+1 / Ctrl+1'], ['二级标题', 'h2', 'Alt+2 / Ctrl+2'], ['正文', 'paragraph', 'Alt+0 / Ctrl+0'], ['引用', 'quote', 'Ctrl+Shift+Q'], ['代码块', 'code', 'Ctrl+Shift+K'], ['数学公式块', 'math', 'Ctrl+Shift+M'], ['表格', 'table', 'Alt+Shift+T'], ['目录', 'toc', ''], ['YAML 元数据', 'yaml', ''], ['GitHub Alert', 'alert', '']],
   format: [['粗体', 'bold', 'Ctrl+B'], ['斜体', 'italic', 'Ctrl+I'], ['下划线', 'underline', 'Ctrl+U'], ['行内代码', 'inline-code', 'Ctrl+Shift+`'], ['删除线', 'strike', 'Alt+Shift+5'], ['高亮', 'highlight', ''], ['上标', 'superscript', ''], ['下标', 'subscript', ''], ['链接', 'link', 'Ctrl+K'], ['图片', 'image', 'Ctrl+Shift+I']],
   view: [['仿 Typora 视图', 'view-typora', ''], ['源码 / 预览分栏', 'view-split', ''], ['仅源码', 'view-source', 'Ctrl+/'], ['显示/隐藏侧边栏', 'toggle-sidebar', 'Ctrl+Shift+L'], ['显示大纲', 'show-outline', 'Ctrl+Shift+1'], ['显示文件树', 'show-files', 'Ctrl+Shift+3'], ['专注模式', 'toggle-focus', 'F8'], ['打字机模式', 'typewriter', 'F9'], ['偏好设置', 'settings', 'Ctrl+,']],
 };
@@ -2569,14 +2572,23 @@ function applySettings() {
   const previousTheme = document.documentElement.dataset.theme;
   document.documentElement.dataset.theme = resolvedTheme;
   document.documentElement.dataset.editorTheme = settings.editorTheme;
+  document.documentElement.dataset.fontFamily = settings.fontFamily || 'pingfang';
+  document.documentElement.dataset.showLineNumbers = String(Boolean(settings.showLineNumbers));
+  document.documentElement.dataset.docLineNumbers = String(Boolean(settings.showDocLineNumbers));
+  document.documentElement.dataset.codeWrap = String(Boolean(settings.codeWrap));
   document.documentElement.style.setProperty('--editor-font-size', `${settings.fontSize}px`);
+  document.documentElement.style.setProperty('--editor-font-weight', String(settings.fontWeight || 400));
   document.documentElement.style.setProperty('--editor-line-height', settings.lineHeight);
   document.documentElement.style.setProperty('--content-width', `${settings.contentWidth}px`);
   document.documentElement.style.setProperty('--indent-size', settings.indentSize);
   document.documentElement.style.setProperty('--sidebar-width', `${Math.min(420, Math.max(210, Number(settings.sidebarWidth) || 272))}px`);
   document.querySelector('.app-shell').classList.toggle('code-wrap', settings.codeWrap);
   document.querySelector('.app-shell').classList.toggle('toolbar-hidden', !settings.showToolbar);
-  if (unifiedTyporaCanvas?.editor) unifiedTyporaCanvas.editor.contentDOM.spellcheck = settings.spellcheck;
+  if (unifiedTyporaCanvas?.editor) {
+    unifiedTyporaCanvas.editor.contentDOM.spellcheck = settings.spellcheck;
+    unifiedTyporaCanvas.editor.requestMeasure();
+  }
+  splitEditorView?.requestMeasure();
   document.querySelectorAll('button[data-theme]').forEach(button => button.classList.toggle('selected', button.dataset.theme === settings.theme));
   document.querySelectorAll('button[data-editor-theme]').forEach(button => button.classList.toggle('selected', button.dataset.editorTheme === settings.editorTheme));
   updateThemeToggle(resolvedTheme);
@@ -2605,7 +2617,7 @@ function updateThemeToggle(theme) {
 
 function syncSettingsControls() {
   document.querySelector('#setting-toolbar').checked = settings.showToolbar;
-  const values = { 'setting-autosave': settings.autosave, 'setting-spellcheck': settings.spellcheck, 'setting-font-size': settings.fontSize, 'setting-line-height': settings.lineHeight, 'setting-content-width': settings.contentWidth, 'setting-line-numbers': settings.showLineNumbers, 'setting-auto-space': settings.autoSpace, 'setting-code-wrap': settings.codeWrap, 'setting-diagrams': settings.diagrams, 'setting-extensions': settings.inlineMath && settings.highlights, 'setting-startup': settings.startupMode, 'setting-indent-size': settings.indentSize, 'setting-auto-indent': settings.autoIndent, 'setting-match-brackets': settings.matchBrackets, 'setting-match-markdown': settings.matchMarkdown, 'setting-line-ending': settings.lineEnding, 'setting-image-path': settings.imagePathMode, 'setting-auto-upload': settings.autoUpload, 'setting-relative-image': settings.relativeImage ?? true, 'setting-dot-image': settings.dotImage ?? true, 'setting-escape-image': settings.escapeImage ?? true };
+  const values = { 'setting-autosave': settings.autosave, 'setting-spellcheck': settings.spellcheck, 'setting-font-size': settings.fontSize, 'setting-line-height': settings.lineHeight, 'setting-content-width': settings.contentWidth, 'setting-line-numbers': settings.showLineNumbers, 'setting-doc-line-numbers': Boolean(settings.showDocLineNumbers), 'setting-font-family': settings.fontFamily || 'pingfang', 'setting-font-weight': String(settings.fontWeight || 400), 'setting-auto-space': settings.autoSpace, 'setting-code-wrap': settings.codeWrap, 'setting-diagrams': settings.diagrams, 'setting-extensions': settings.inlineMath && settings.highlights, 'setting-startup': settings.startupMode, 'setting-indent-size': settings.indentSize, 'setting-auto-indent': settings.autoIndent, 'setting-match-brackets': settings.matchBrackets, 'setting-match-markdown': settings.matchMarkdown, 'setting-line-ending': settings.lineEnding, 'setting-image-path': settings.imagePathMode, 'setting-auto-upload': settings.autoUpload, 'setting-relative-image': settings.relativeImage ?? true, 'setting-dot-image': settings.dotImage ?? true, 'setting-escape-image': settings.escapeImage ?? true };
   Object.entries(values).forEach(([id, value]) => { const input = document.querySelector(`#${id}`); if (input.type === 'checkbox') input.checked = value; else input.value = value; });
   document.querySelector('#font-size-value').textContent = `${settings.fontSize}px`; document.querySelector('#line-height-value').textContent = settings.lineHeight; document.querySelector('#content-width-value').textContent = `${settings.contentWidth}px`;
   document.querySelector('#setting-code-language').value = settings.defaultCodeLanguage;
@@ -3108,9 +3120,10 @@ document.addEventListener('drop', event => {
   void insertImageFiles(images);
 }, true);
 
-[ ['setting-autosave','autosave'],['setting-spellcheck','spellcheck'],['setting-line-numbers','showLineNumbers'],['setting-auto-space','autoSpace'],['setting-code-wrap','codeWrap'],['setting-diagrams','diagrams'],['setting-auto-indent','autoIndent'],['setting-match-brackets','matchBrackets'],['setting-match-markdown','matchMarkdown'],['setting-auto-upload','autoUpload'],['setting-relative-image','relativeImage'],['setting-dot-image','dotImage'],['setting-escape-image','escapeImage'] ].forEach(([id,key]) => document.querySelector('#' + id)?.addEventListener('change', event => {
+[ ['setting-autosave','autosave'],['setting-spellcheck','spellcheck'],['setting-line-numbers','showLineNumbers'],['setting-doc-line-numbers','showDocLineNumbers'],['setting-auto-space','autoSpace'],['setting-code-wrap','codeWrap'],['setting-diagrams','diagrams'],['setting-auto-indent','autoIndent'],['setting-match-brackets','matchBrackets'],['setting-match-markdown','matchMarkdown'],['setting-auto-upload','autoUpload'],['setting-relative-image','relativeImage'],['setting-dot-image','dotImage'],['setting-escape-image','escapeImage'] ].forEach(([id,key]) => document.querySelector('#' + id)?.addEventListener('change', event => {
   settings[key] = event.target.checked;
-  if (key === 'showLineNumbers' || key === 'codeWrap') {
+  if (key === 'showLineNumbers' || key === 'showDocLineNumbers' || key === 'codeWrap') {
+    document.documentElement.dataset.docLineNumbers = String(Boolean(settings.showDocLineNumbers));
     document.documentElement.dataset.showLineNumbers = String(settings.showLineNumbers);
     document.documentElement.dataset.codeWrap = String(settings.codeWrap);
   }
@@ -3119,6 +3132,8 @@ document.addEventListener('drop', event => {
 document.querySelector('#setting-extensions').addEventListener('change', event => { settings.inlineMath = event.target.checked; settings.highlights = event.target.checked; persistSettings(); });
 document.querySelector('#setting-toolbar').addEventListener('change', event => { settings.showToolbar = event.target.checked; persistSettings(); });
 document.querySelector('#setting-code-language').addEventListener('change', event => { settings.defaultCodeLanguage = event.target.value; persistSettings(); });
+document.querySelector('#setting-font-family')?.addEventListener('change', event => { settings.fontFamily = event.target.value; persistSettings(); });
+document.querySelector('#setting-font-weight')?.addEventListener('change', event => { settings.fontWeight = Number(event.target.value) || 400; persistSettings(); });
 document.querySelector('#setting-startup')?.addEventListener('change', event => {
   settings.startupMode = event.target.value;
   persistSettings();
@@ -3152,11 +3167,20 @@ document.querySelector('#access-password-form [name="show"]')?.addEventListener(
 [['setting-font-size','fontSize','font-size-value','px'],['setting-line-height','lineHeight','line-height-value',''],['setting-content-width','contentWidth','content-width-value','px']].forEach(([id,key,output,suffix]) => document.querySelector('#' + id).addEventListener('input', event => { settings[key] = Number(event.target.value); document.querySelector('#' + output).textContent = event.target.value + suffix; persistSettings(); }));
 
 document.addEventListener('keydown', event => {
-  if (event.defaultPrevented) return;
-  if (event.key === 'F8') { event.preventDefault(); execute('toggle-focus'); return; }
-  if (event.key === 'F9') { event.preventDefault(); execute('typewriter'); return; }
+  if (event.isComposing || event.defaultPrevented) return;
+  if (event.key === 'F8') { event.preventDefault(); event.stopPropagation(); execute('toggle-focus'); return; }
+  if (event.key === 'F9') { event.preventDefault(); event.stopPropagation(); execute('typewriter'); return; }
+  if (event.key === 'Escape' && document.querySelector('.app-shell')?.classList.contains('focus-mode')
+      && document.querySelector('#settings-dialog')?.hidden !== false
+      && !document.querySelector('.cm-search')) {
+    event.preventDefault();
+    execute('toggle-focus');
+    return;
+  }
   const isSourceInput = settings.viewMode !== 'typora'
     && Boolean(event.target.closest?.('#split-editor .cm-content'));
+  const inEditor = Boolean(event.target.closest?.('#typora-editor, #split-editor'));
+  const inPlainInput = !inEditor && Boolean(event.target.closest?.('input, textarea, select'));
   if (!event.ctrlKey && !event.metaKey && !event.altKey && isSourceInput && event.key === 'Tab') {
     event.preventDefault();
     const indent = ' '.repeat(Math.max(2, Math.min(6, Number(settings.indentSize) || 2)));
@@ -3190,17 +3214,53 @@ document.addEventListener('keydown', event => {
       return;
     }
   }
-  if (!(event.ctrlKey || event.metaKey)) return;
+  if (inPlainInput) return;
+  const mod = event.ctrlKey || event.metaKey;
+  const alt = event.altKey;
+  const shift = event.shiftKey;
   const key = event.key.toLowerCase();
+  const code = event.code || '';
+  const digitMatch = code.match(/^Digit([0-6])$/) || event.key.match(/^([0-6])$/);
   let command = null;
-  if (event.shiftKey) {
-    command = { n:'new', s:'export-md', k:'code', m:'math', q:'quote', i:'image', l:'toggle-sidebar', '1':'show-outline', '2':'show-files', '3':'show-files', '[':'ol', ']':'ul', '`':'inline-code', h:'replace-all' }[key];
-  } else command = { n:'new', o:'open', s:'export-md', k:'link', t:'table', f:'find', '/':'source', ',':'settings', '0':'paragraph', '1':'h1', '2':'h2', '3':'h3', '4':'h4', '5':'h5', '6':'h6', h:'find' }[key];
-  if ((key === 'b' || key === 'i') && !event.shiftKey) command = key === 'b' ? 'bold' : 'italic';
-  if (key === 'u' && !event.shiftKey) command = 'underline';
-  if (event.altKey && event.shiftKey && key === '5') command = 'strike';
-  if (command) { event.preventDefault(); execute(command); }
-});
+
+  // Browser-safe Alt+0..6 / Ctrl+Alt+0..6 / Ctrl+0..6 headings
+  if (digitMatch && !shift && ((alt && !mod) || (mod && alt) || (mod && !alt))) {
+    const n = Number(digitMatch[1]);
+    command = n === 0 ? 'paragraph' : `h${n}`;
+  } else if (alt && shift && !mod && (code === 'Digit5' || key === '5' || key === '%')) {
+    command = 'strike';
+  } else if (alt && shift && !mod && (code === 'KeyK' || key === 'k')) {
+    command = 'code';
+  } else if (alt && shift && !mod && (code === 'KeyT' || key === 't')) {
+    command = 'table';
+  } else if (mod && shift) {
+    if (code === 'KeyK' || key === 'k') command = 'code';
+    else if (code === 'KeyM' || key === 'm') command = 'math';
+    else if (code === 'KeyQ' || key === 'q') command = 'quote';
+    else if (code === 'KeyT' || key === 't') command = 'table';
+    else if (code === 'KeyX' || key === 'x') command = 'strike';
+    else if (code === 'KeyI' || key === 'i') command = 'image';
+    else if (code === 'KeyL' || key === 'l') command = 'toggle-sidebar';
+    else if (code === 'KeyN' || key === 'n') command = 'new';
+    else if (code === 'KeyS' || key === 's') command = 'export-md';
+    else if (code === 'KeyH' || key === 'h') command = 'replace-all';
+    else if (code === 'Digit1') command = 'show-outline';
+    else if (code === 'Digit2' || code === 'Digit3') command = 'show-files';
+    else if (code === 'BracketLeft') command = 'ol';
+    else if (code === 'BracketRight') command = 'ul';
+    else if (code === 'Backquote' || key === '`' || key === '~') command = 'inline-code';
+  } else if (mod && !alt && !shift) {
+    command = {
+      n: 'new', o: 'open', s: 'export-md', k: 'link', t: 'table', f: 'find',
+      '/': 'source', ',': 'settings', h: 'find', b: 'bold', i: 'italic', u: 'underline', e: 'inline-code',
+    }[key] || (code === 'Slash' ? 'source' : code === 'Comma' ? 'settings' : null);
+  }
+  if (command) {
+    event.preventDefault();
+    event.stopPropagation();
+    execute(command);
+  }
+}, true);
 
 const resizer = document.querySelector('#sidebar-resizer');
 

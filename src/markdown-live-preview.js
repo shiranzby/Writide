@@ -1,5 +1,5 @@
 import { EditorSelection, StateEffect, StateField } from '@codemirror/state';
-import { Decoration, EditorView, WidgetType } from '@codemirror/view';
+import { Decoration, EditorView, GutterMarker, WidgetType, lineNumberWidgetMarker } from '@codemirror/view';
 import { undo, redo } from '@codemirror/commands';
 import { syntaxTree } from '@codemirror/language';
 import { measureLoadedPreview } from './markdown-search-scroll.js';
@@ -9,6 +9,21 @@ import { rawBlockStructuralPrefix, parseMarkdownTable, scanMarkdownBlocks, table
 
 const activatePreview = StateEffect.define();
 const activatedMouseStarts = new WeakMap();
+
+class LiveBlockLineMarker extends GutterMarker {
+  constructor(label) {
+    super();
+    this.label = label;
+  }
+
+  eq(other) {
+    return this.label === other.label;
+  }
+
+  toDOM() {
+    return document.createTextNode(this.label);
+  }
+}
 
 class StructureMarker extends WidgetType {
   constructor({ label, kind, checked = false, markerOffset = -1 }) {
@@ -509,8 +524,17 @@ class RenderedBlock extends WidgetType {
     root.addEventListener('mousedown', event => {
       if (event.button === 2 && event.target.closest('img')) event.preventDefault();
     });
-    root.addEventListener('load', () => measureLoadedPreview(view), true);
-    root.addEventListener('error', () => measureLoadedPreview(view), true);
+    const syncMeasure = (event) => {
+      const img = event?.target?.closest?.('img');
+      if (img && this.imageSizes) {
+        const h = Math.round(root.getBoundingClientRect().height);
+        if (h > 0) this.imageSizes.set(this.html, { height: h });
+      }
+      measureLoadedPreview(view);
+      if (!view.destroyed) view.requestMeasure();
+    };
+    root.addEventListener('load', syncMeasure, true);
+    root.addEventListener('error', syncMeasure, true);
     if (this.block.type === 'math' && !this.block.closed) {
       const shell = document.createElement('div');
       shell.className = 'paper-math-block paper-math-unclosed';
@@ -887,7 +911,11 @@ export function liveMarkdownPreview({ render, prepareRender, onRender, onTableCo
     },
     provide: field => EditorView.decorations.from(field, value => value.decorations),
   });
-  return [field, markdownSelectionLayer, mediaScrollbarAnchor, EditorView.mouseSelectionStyle.of((view, startEvent) => {
+  return [field, markdownSelectionLayer, mediaScrollbarAnchor, lineNumberWidgetMarker.of((view, _widget, block) => {
+    const startLine = view.state.doc.lineAt(block.from).number;
+    const endLine = view.state.doc.lineAt(Math.min(view.state.doc.length, block.to)).number;
+    return new LiveBlockLineMarker(startLine === endLine ? String(startLine) : `${startLine}–${endLine}`);
+  }), EditorView.mouseSelectionStyle.of((view, startEvent) => {
     let start = activatedMouseStarts.get(view);
     if (start === undefined || startEvent.button !== 0) return null;
     activatedMouseStarts.delete(view);

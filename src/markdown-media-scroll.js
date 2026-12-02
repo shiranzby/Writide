@@ -64,7 +64,10 @@ export const mediaScrollbarAnchor = ViewPlugin.fromClass(class {
     this.surface.addEventListener('wheel', this.cancel, { passive: true });
     this.surface.addEventListener('touchstart', this.cancel, { passive: true });
     this.surface.addEventListener('scroll', this.scroll, { passive: true });
-    this.resize = new ResizeObserver(this.restore);
+    this.resize = new ResizeObserver(() => {
+      if (!this.dragging && !view.destroyed) view.requestMeasure();
+      this.restore();
+    });
     this.resize.observe(view.contentDOM);
   }
 

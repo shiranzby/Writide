@@ -1,15 +1,20 @@
 :root {
   color-scheme: light; --sidebar-width: 272px; --sidebar-resizer-width: 3px; --toolbar-height: 38px; --content-width: 860px;
-  --editor-font-size: 17px; --editor-line-height: 1.75;
+  --editor-font-size: 17px; --editor-line-height: 1.75; --editor-font-weight: 400;
+  --font-sans: "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", Inter, "Segoe UI", system-ui, sans-serif;
   --bg: #fff; --surface: #f7f7f7; --surface-2: #f0f0f0; --hover: #eaeaea;
   --active: #e1e1e1; --border: #dedede; --text: #292929; --muted: #777;
   --faint: #a0a0a0; --accent: #3277c8; --code-bg: #f5f6f7;
   --table-head:#eef1f4; --table-alt:#fafbfc; --table-hover:#f3f6fa;
 }
+:root[data-font-family="yahei"] { --font-sans: "Microsoft YaHei", "PingFang SC", "Segoe UI", sans-serif; }
+:root[data-font-family="harmony"] { --font-sans: "HarmonyOS Sans SC", "Source Han Sans SC", "Noto Sans CJK SC", "PingFang SC", "Microsoft YaHei", sans-serif; }
+:root[data-font-family="kaiti"] { --font-sans: "LXGW WenKai", "STKaiti", "KaiTi", "Kaiti SC", "楷体", serif; }
+:root[data-font-family="songti"] { --font-sans: "Source Han Serif SC", "Noto Serif CJK SC", "Songti SC", "SimSun", "宋体", serif; }
 :root[data-theme="dark"] { color-scheme: dark; --bg:#202124; --surface:#292a2d; --surface-2:#303134; --hover:#37383b; --active:#414246; --border:#424348; --text:#e6e6e6; --muted:#aaa; --faint:#7d7d7d; --accent:#71a7e3; --code-bg:#292b2f; --table-head:#30343a; --table-alt:#25272b; --table-hover:#363a40; }
 * { box-sizing: border-box; }
 html, body, #app { width:100%; height:100%; margin:0; overflow:hidden; }
-body { font-family: Inter, "Segoe UI", "Microsoft YaHei", sans-serif; color:var(--text); background:var(--bg); letter-spacing:0; }
+body { font-family: var(--font-sans); font-weight: var(--editor-font-weight, 400); color:var(--text); background:var(--bg); letter-spacing:0; }
 button, input { font:inherit; color:inherit; }
 button { border:0; background:none; }
 button:focus-visible, input:focus-visible { outline:2px solid color-mix(in srgb, var(--accent) 65%, transparent); outline-offset:-1px; }
@@ -320,7 +325,7 @@ body.resizing { cursor:col-resize; user-select:none; }
 #typora-editor .cm-line.live-heading-1 { font-size:1.8em; }
 #typora-editor .cm-line.live-heading-2 { font-size:1.5em; }
 #typora-editor .cm-line.live-heading-3 { font-size:1.25em; }
-#typora-editor .markdown-live-block { color:var(--text); font-family:"Segoe UI", "Microsoft YaHei", sans-serif; font-size:var(--editor-font-size); line-height:var(--editor-line-height); }
+#typora-editor .markdown-live-block { margin:0; max-width:none; color:var(--text); font-family:var(--font-sans); font-size:var(--editor-font-size); font-weight:var(--editor-font-weight, 400); line-height:var(--editor-line-height); }
 /* Include nested preview margins in the widget height measured by CodeMirror. */
 #typora-editor .markdown-live-block:not(.markdown-live-inline) { display:flow-root; }
 #typora-editor .markdown-live-block > :first-child { margin-top:0; }
@@ -350,7 +355,21 @@ body.resizing { cursor:col-resize; user-select:none; }
 .app-shell .cm-scroller:has(> .paper-selection-layer) > .cm-selectionLayer { visibility:hidden; }
 .app-shell .paper-selection-layer { z-index:2 !important; pointer-events:none; }
 #typora-editor .typora-unified-source .cm-gutters { display:none; }
-#typora-editor .typora-unified-source .cm-scroller { font-family:"Segoe UI", "Microsoft YaHei", sans-serif; }
+:root[data-doc-line-numbers="true"] #typora-editor .typora-unified-source .cm-gutters { display:flex; padding:0; margin-right:10px; background:transparent; border-right:1px solid var(--border); color:var(--faint); line-height:var(--editor-line-height); }
+#typora-editor .typora-unified-source .cm-gutterElement { overflow:hidden; padding:0 8px 0 4px; line-height:var(--editor-line-height); }
+#typora-editor .typora-unified-source .cm-scroller { font-family:var(--font-sans); font-weight:var(--editor-font-weight, 400); }
+#typora-editor .cm-line.live-prose-line,
+#typora-editor .cm-line.live-heading-line,
+#typora-editor .typora-unified-source .cm-line.live-structured-line,
+#typora-editor .typora-unified-source .live-table-cell,
+#typora-editor .markdown-live-line,
+#typora-editor .typora-unified-preview { font-family:var(--font-sans); }
+:root[data-show-line-numbers="false"] .markdown-preview .paper-code-gutter,
+:root[data-show-line-numbers="false"] .app-shell.code-wrap .paper-code-source-line::before,
+:root[data-show-line-numbers="false"] #typora-editor .typora-unified-source .cm-line[data-code-line]::before { display:none; }
+:root[data-show-line-numbers="false"] .paper-code-preview-body { grid-template-columns:minmax(0, 1fr); }
+:root[data-show-line-numbers="false"] .app-shell.code-wrap .paper-code-source-line,
+:root[data-show-line-numbers="false"] #typora-editor .typora-unified-source .cm-line[data-code-line] { padding-left:12px; }
 #typora-editor .typora-unified-source .cm-line[data-code-line] { position:relative; padding-left:3em; border-left:1px solid var(--border); border-right:1px solid var(--border); font-family:"Cascadia Code", Consolas, monospace; background:var(--code-bg); }
 .app-shell:not(.code-wrap) #typora-editor .typora-unified-source .cm-line[data-code-line] { width:max-content; min-width:100%; white-space:pre; }
 #typora-editor .typora-unified-source .cm-line[data-code-line]::before { content:attr(data-code-line); position:absolute; left:0; top:0; width:2em; text-align:right; color:var(--muted); font:inherit; pointer-events:none; user-select:none; }
