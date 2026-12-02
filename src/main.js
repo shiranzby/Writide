@@ -2471,11 +2471,17 @@ function insert(command) {
 }
 
 function applyBlockType(command) {
-  if (settings.viewMode === 'typora' && typoraEditor) {
+  const formatLine = (line) => {
     const level = command === 'paragraph' ? 0 : Number(command.slice(1));
-    const line = typoraEditor.editor.state.doc.lineAt(typoraEditor.editor.state.selection.main.from);
+    const current = line.text.match(/^(#{1,6})\s+/);
+    const currentLevel = current ? current[1].length : 0;
     const text = line.text.replace(/^#{1,6}\s+/, '');
-    typoraEditor.editor.dispatch({ changes: { from: line.from, to: line.to, insert: `${level ? `${'#'.repeat(level)} ` : ''}${text}` }, userEvent: 'input.format' });
+    const nextLevel = level > 0 && currentLevel === level ? 0 : level;
+    return `${nextLevel ? `${'#'.repeat(nextLevel)} ` : ''}${text}`;
+  };
+  if (settings.viewMode === 'typora' && typoraEditor) {
+    const line = typoraEditor.editor.state.doc.lineAt(typoraEditor.editor.state.selection.main.from);
+    typoraEditor.editor.dispatch({ changes: { from: line.from, to: line.to, insert: formatLine(line) }, userEvent: 'input.format' });
     typoraEditor.editor.focus();
     return;
   }
@@ -2483,20 +2489,24 @@ function applyBlockType(command) {
     const selection = splitSelection();
     if (!selection) return;
     const line = splitEditorView.state.doc.lineAt(selection.from);
-    const text = line.text.replace(/^#{1,6}\s+/, '');
-    const level = command === 'paragraph' ? 0 : Number(command.slice(1));
-    splitEditorView.dispatch({ changes: { from: line.from, to: line.to, insert: `${level ? `${'#'.repeat(level)} ` : ''}${text}` }, userEvent: 'input.format' });
+    splitEditorView.dispatch({ changes: { from: line.from, to: line.to, insert: formatLine(line) }, userEvent: 'input.format' });
     splitEditorView.focus();
     return;
   }
 }
 
 function applyListType(listType) {
+  const formatList = (line) => {
+    const isSame = (listType === 'task' && /^\s*[-*+]\s+\[[ xX]\]\s+/.test(line.text))
+      || (listType === 'ol' && /^\s*\d+[.)]\s+/.test(line.text))
+      || (listType === 'ul' && /^\s*[-*+]\s+(?!\[[ xX]\]\s+)/.test(line.text));
+    const text = line.text.replace(/^\s*(?:[-*+]\s+(?:\[[ xX]\]\s+)?|\d+[.)]\s+)/, '');
+    const prefix = isSame ? '' : listType === 'task' ? '- [ ] ' : listType === 'ol' ? '1. ' : '- ';
+    return prefix + text;
+  };
   if (settings.viewMode === 'typora' && typoraEditor) {
     const line = typoraEditor.editor.state.doc.lineAt(typoraEditor.editor.state.selection.main.from);
-    const text = line.text.replace(/^\s*(?:[-*+]\s+(?:\[[ xX]\]\s+)?|\d+[.)]\s+)/, '');
-    const prefix = listType === 'task' ? '- [ ] ' : listType === 'ol' ? '1. ' : '- ';
-    typoraEditor.editor.dispatch({ changes: { from: line.from, to: line.to, insert: prefix + text }, userEvent: 'input.format' });
+    typoraEditor.editor.dispatch({ changes: { from: line.from, to: line.to, insert: formatList(line) }, userEvent: 'input.format' });
     typoraEditor.editor.focus();
     return;
   }
@@ -2504,9 +2514,7 @@ function applyListType(listType) {
     const selection = splitSelection();
     if (!selection) return;
     const line = splitEditorView.state.doc.lineAt(selection.from);
-    const text = line.text.replace(/^\s*(?:[-*+]\s+(?:\[[ xX]\]\s+)?|\d+[.)]\s+)/, '');
-    const prefix = listType === 'task' ? '- [ ] ' : listType === 'ol' ? '1. ' : '- ';
-    splitEditorView.dispatch({ changes: { from: line.from, to: line.to, insert: prefix + text }, userEvent: 'input.format' });
+    splitEditorView.dispatch({ changes: { from: line.from, to: line.to, insert: formatList(line) }, userEvent: 'input.format' });
     splitEditorView.focus();
     return;
   }
